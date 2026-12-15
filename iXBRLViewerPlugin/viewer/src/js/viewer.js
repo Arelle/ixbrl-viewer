@@ -317,8 +317,13 @@ export class Viewer {
             const absoluteSubNodes = subNodeLists[i];
             allNodes.push(node);
             node.classList.add("ixbrl-element");
-            for (const subNode of absoluteSubNodes) {
+            for (const [j, subNode] of absoluteSubNodes.entries()) {
                 subNode.classList.add("ixbrl-sub-element");
+                // In document order, if the next match is outside this subtree, so are all others.
+                const next = absoluteSubNodes[j + 1];
+                if (next && subNode.contains(next)) {
+                    subNode.classList.add("ixbrl-contains-absolute");
+                }
                 allNodes.push(subNode);
             }
             if (absoluteSubNodes.length > 0) {
@@ -408,10 +413,13 @@ export class Viewer {
     //   .ixbrl-element-hidden an ix: element inside ix:hidden
     //
     // Additional classes:
-    //   .ixbrl-no-highlight   a zero-height .ixbrl-element whose content is
-    //                         absolutely positioned and highlighted via
-    //                         .ixbrl-sub-element - no highlighting or borders
-    //                         applied to the wrapper itself
+    //   .ixbrl-contains-absolute
+    //                         postProcess() checks these wrappers and subelements
+    //                         because absolute descendants can leave them with no height
+    //   .ixbrl-no-highlight   a zero-height .ixbrl-element or .ixbrl-sub-element
+    //                         whose content is absolutely positioned and
+    //                         highlighted separately. No highlighting or borders
+    //                         are applied to the container itself.
     //   .ixbrl-no-content     a wrapper inserted around an element with no
     //                         content (e.g. a nil fact), so there is nothing
     //                         else to highlight - given a marker so that it

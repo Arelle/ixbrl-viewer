@@ -430,11 +430,11 @@ describe("_findOrCreateWrapperNode", () => {
         expect(wrapper.classList.contains("ixbrl-no-highlight")).toBe(false);
     });
 
-    function makePositionedFact() {
+    function makePositionedFact(lineTag = "div") {
         const { viewer, doc } = makeHighlightViewer(false);
         const fact = appendIXElement(
             doc,
-            '<ix:nonNumeric id="f1"><div><div id="line"><span id="text">Heading</span></div></div></ix:nonNumeric>'
+            `<ix:nonNumeric id="f1"><div><${lineTag} id="line"><span id="text">Heading</span></${lineTag}></div></ix:nonNumeric>`
         );
         const wrapper = fact.firstElementChild;
         const line = absolutelyPosition(doc.getElementById("line"));
@@ -457,6 +457,17 @@ describe("_findOrCreateWrapperNode", () => {
         expect(text.getBoundingClientRect).not.toHaveBeenCalled();
         expect(text.classList.contains("ixbrl-sub-element")).toBe(true);
         expect(text.classList.contains("ixbrl-no-highlight")).toBe(false);
+    });
+
+    test("checks the height of an absolutely positioned span", () => {
+        const { viewer, line } = makePositionedFact("span");
+        // jsdom leaves absolute spans inline, so this exercises the shortcut for positioned elements.
+        line.style.display = "inline";
+
+        Array.from(viewer.postProcess());
+
+        expect(line.getBoundingClientRect).toHaveBeenCalledTimes(2);
+        expect(line.classList.contains("ixbrl-no-highlight")).toBe(true);
     });
 
     test.each([

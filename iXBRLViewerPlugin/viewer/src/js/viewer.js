@@ -920,7 +920,9 @@ export class Viewer {
             // immediately repeating the call returns > 0, so do this in two passes.
             const noHighlightCandidates = [];
             for (const [i, e] of elts.entries()) {
-                if (getComputedStyle(e).getPropertyValue("display") !== 'inline' && e.getBoundingClientRect().height === 0) {
+                // Subelements are absolutely positioned, so their computed display cannot be inline.
+                const shouldMeasure = e.classList.contains("ixbrl-sub-element") || getComputedStyle(e).display !== 'inline';
+                if (shouldMeasure && e.getBoundingClientRect().height === 0) {
                     noHighlightCandidates.push(e);
                 }
                 if (i % 100 === 0) {

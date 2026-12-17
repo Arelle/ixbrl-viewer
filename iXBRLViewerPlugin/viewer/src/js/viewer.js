@@ -918,9 +918,10 @@ export class Viewer {
             const elts = $(iframe).contents().get(0).querySelectorAll(".ixbrl-contains-absolute");
             // In some cases, getBoundingClientRect().height returns 0, and
             // immediately repeating the call returns > 0, so do this in two passes.
+            const noHighlightCandidates = [];
             for (const [i, e] of elts.entries()) {
-                if (getComputedStyle(e).getPropertyValue("display") !== 'inline') {
-                    e.getBoundingClientRect().height
+                if (getComputedStyle(e).getPropertyValue("display") !== 'inline' && e.getBoundingClientRect().height === 0) {
+                    noHighlightCandidates.push(e);
                 }
                 if (i % 100 === 0) {
                     yield;
@@ -929,7 +930,7 @@ export class Viewer {
             // Collect before adding classes so each write does not force the
             // next height read to flush layout.
             const noHighlight = [];
-            for (const [i, e] of elts.entries()) {
+            for (const [i, e] of noHighlightCandidates.entries()) {
                 if (getComputedStyle(e).getPropertyValue("display") !== 'inline' && e.getBoundingClientRect().height == 0) {
                     noHighlight.push(e);
                 }

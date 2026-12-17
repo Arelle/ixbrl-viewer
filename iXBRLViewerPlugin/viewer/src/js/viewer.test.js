@@ -459,6 +459,28 @@ describe("_findOrCreateWrapperNode", () => {
         expect(text.classList.contains("ixbrl-no-highlight")).toBe(false);
     });
 
+    test.each([
+        { firstHeight: 0, finalHeight: 0, reads: 2, suppress: true },
+        { firstHeight: 0, finalHeight: 12, reads: 2, suppress: false },
+        { firstHeight: 12, finalHeight: 12, reads: 1, suppress: false },
+        { firstHeight: 12, finalHeight: 0, reads: 1, suppress: false },
+    ])("checks wrapper and nested container heights of $firstHeight then $finalHeight", ({
+        firstHeight, finalHeight, reads, suppress
+    }) => {
+        const { viewer, wrapper, line } = makePositionedFact();
+        for (const container of [wrapper, line]) {
+            container.getBoundingClientRect.mockReturnValueOnce({ height: firstHeight })
+                .mockReturnValue({ height: finalHeight });
+        }
+
+        Array.from(viewer.postProcess());
+
+        for (const container of [wrapper, line]) {
+            expect(container.getBoundingClientRect).toHaveBeenCalledTimes(reads);
+            expect(container.classList.contains("ixbrl-no-highlight")).toBe(suppress);
+        }
+    });
+
     test("interleaves each wrapper with its own absolute descendants", () => {
         const { viewer, doc } = makeHighlightViewer(false);
         const host = appendMarkup(

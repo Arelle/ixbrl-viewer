@@ -931,7 +931,7 @@ export class Viewer {
             // next height read to flush layout.
             const noHighlight = [];
             for (const [i, e] of noHighlightCandidates.entries()) {
-                if (getComputedStyle(e).getPropertyValue("display") !== 'inline' && e.getBoundingClientRect().height == 0) {
+                if (e.getBoundingClientRect().height === 0) {
                     noHighlight.push(e);
                 }
                 if (i % 100 === 0) {

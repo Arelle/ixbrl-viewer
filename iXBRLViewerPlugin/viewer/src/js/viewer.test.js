@@ -384,8 +384,112 @@ describe("_findOrCreateWrapperNode", () => {
         expect(nodes.get(0).classList.contains("ixbrl-element")).toBe(true);
         expect(nodes.get(0).classList.contains("ixbrl-contains-absolute")).toBe(true);
         expect(nodes.get(1).classList.contains("ixbrl-sub-element")).toBe(true);
+        expect(nodes.get(1).classList.contains("ixbrl-contains-absolute")).toBe(false);
         expect(nodes.get(2).classList.contains("ixbrl-sub-element")).toBe(true);
         expect(host.querySelector("#plain").classList.contains("ixbrl-sub-element")).toBe(false);
+    });
+
+    test.each([
+        {
+            layout: "nested siblings",
+            markup: '<div id="C"><div id="X"><span id="Y"></span></div><span id="Z"></span></div>',
+            containers: ["C", "X"],
+        },
+        {
+            layout: "an intervening static element",
+            markup: '<div id="C"><div><span id="E"></span></div></div>',
+            containers: ["C"],
+        },
+    ])("marks only absolute containers with $layout", ({ markup, containers }) => {
+        const { viewer, doc } = makeHighlightViewer(false);
+        const fact = appendIXElement(doc, `<ix:nonNumeric id="f1"><div>${markup}</div></ix:nonNumeric>`);
+        const wrapper = fact.firstElementChild;
+        wrapper.querySelectorAll("[id]").forEach(absolutelyPosition);
+
+        viewer._findOrCreateWrapperNode(fact, false);
+
+        const marked = wrapper.querySelectorAll(".ixbrl-contains-absolute");
+        expect(Array.from(marked, e => e.id)).toEqual(containers);
+    });
+
+    test("does not measure inline wrappers with positioned content", () => {
+        const { viewer, doc } = makeHighlightViewer(false);
+        const fact = appendIXElement(
+            doc,
+            '<ix:nonNumeric id="f1"><span style="display:inline"><span id="text">Heading</span></span></ix:nonNumeric>'
+        );
+        const wrapper = fact.firstElementChild;
+        absolutelyPosition(doc.getElementById("text"));
+        wrapper.getBoundingClientRect = jest.fn(() => ({ height: 0 }));
+
+        viewer._findOrCreateWrapperNode(fact, false);
+        Array.from(viewer.postProcess());
+
+        expect(wrapper.classList.contains("ixbrl-contains-absolute")).toBe(true);
+        expect(wrapper.getBoundingClientRect).not.toHaveBeenCalled();
+        expect(wrapper.classList.contains("ixbrl-no-highlight")).toBe(false);
+    });
+
+    function makePositionedFact(lineTag = "div") {
+        const { viewer, doc } = makeHighlightViewer(false);
+        const fact = appendIXElement(
+            doc,
+            `<ix:nonNumeric id="f1"><div><${lineTag} id="line"><span id="text">Heading</span></${lineTag}></div></ix:nonNumeric>`
+        );
+        const wrapper = fact.firstElementChild;
+        const line = absolutelyPosition(doc.getElementById("line"));
+        const text = absolutelyPosition(doc.getElementById("text"));
+        wrapper.getBoundingClientRect = jest.fn(() => ({ height: 12 }));
+        line.getBoundingClientRect = jest.fn(() => ({ height: 0 }));
+        text.getBoundingClientRect = jest.fn(() => ({ height: 12 }));
+
+        viewer._findOrCreateWrapperNode(fact, false);
+        return { viewer, wrapper, line, text };
+    }
+
+    test("suppresses a zero height line but not its visible wrapper or text", () => {
+        const { viewer, wrapper, line, text } = makePositionedFact();
+
+        Array.from(viewer.postProcess());
+
+        expect(wrapper.classList.contains("ixbrl-no-highlight")).toBe(false);
+        expect(line.classList.contains("ixbrl-no-highlight")).toBe(true);
+        expect(text.getBoundingClientRect).not.toHaveBeenCalled();
+        expect(text.classList.contains("ixbrl-sub-element")).toBe(true);
+        expect(text.classList.contains("ixbrl-no-highlight")).toBe(false);
+    });
+
+    test("checks the height of an absolutely positioned span", () => {
+        const { viewer, line } = makePositionedFact("span");
+        // jsdom leaves absolute spans inline, so this exercises the shortcut for positioned elements.
+        line.style.display = "inline";
+
+        Array.from(viewer.postProcess());
+
+        expect(line.getBoundingClientRect).toHaveBeenCalledTimes(2);
+        expect(line.classList.contains("ixbrl-no-highlight")).toBe(true);
+    });
+
+    test.each([
+        { firstHeight: 0, finalHeight: 0, reads: 2, suppress: true },
+        { firstHeight: 0, finalHeight: 12, reads: 2, suppress: false },
+        { firstHeight: 12, finalHeight: 12, reads: 1, suppress: false },
+        { firstHeight: 12, finalHeight: 0, reads: 1, suppress: false },
+    ])("checks wrapper and nested container heights of $firstHeight then $finalHeight", ({
+        firstHeight, finalHeight, reads, suppress
+    }) => {
+        const { viewer, wrapper, line } = makePositionedFact();
+        for (const container of [wrapper, line]) {
+            container.getBoundingClientRect.mockReturnValueOnce({ height: firstHeight })
+                .mockReturnValue({ height: finalHeight });
+        }
+
+        Array.from(viewer.postProcess());
+
+        for (const container of [wrapper, line]) {
+            expect(container.getBoundingClientRect).toHaveBeenCalledTimes(reads);
+            expect(container.classList.contains("ixbrl-no-highlight")).toBe(suppress);
+        }
     });
 
     test("interleaves each wrapper with its own absolute descendants", () => {

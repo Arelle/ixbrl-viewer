@@ -50,3 +50,8 @@ updates:
         update-types:
           - minor
           - patch
+      python-major-dependencies:
+        patterns:
+          - "*"
+        update-types:
+          - major

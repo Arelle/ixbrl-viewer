@@ -12,6 +12,11 @@ updates:
         update-types:
           - minor
           - patch
+      github-action-major-dependencies:
+        patterns:
+          - "*"
+        update-types:
+          - major
   - package-ecosystem: npm
     cooldown:
       default-days: 3

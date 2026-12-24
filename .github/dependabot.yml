@@ -25,18 +25,14 @@ updates:
       npm-dependencies:
         patterns:
           - "*"
-        exclude-patterns:
-          - "*jest*"
-          - "stylelint*"
         update-types:
           - minor
           - patch
-      jest:
+      npm-major-dependencies:
         patterns:
-          - "*jest*"
-      stylelint:
-        patterns:
-          - "stylelint*"
+          - "*"
+        update-types:
+          - major
   - package-ecosystem: pip
     cooldown:
       default-days: 3
